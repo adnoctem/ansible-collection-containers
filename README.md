@@ -11,8 +11,6 @@ Ansible collection for container engines, published as `adnoctem.containers`.
 | -------- | --------------------------------------------------------------------------------------------- |
 | `docker` | Installs Docker Engine from its official package sources and adds users to the `docker` group |
 
-The repository still contains older roles that will be removed: `helm`, `microk8s`.
-
 ## Installation
 
 The collection is not on Ansible Galaxy yet. Install it from this repository:

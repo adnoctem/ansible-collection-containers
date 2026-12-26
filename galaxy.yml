@@ -11,7 +11,6 @@ tags:
   - containers
   - docker
   - docker-compose
-  - kubernetes
   - portainer
   - traefik
   - docker-swarm

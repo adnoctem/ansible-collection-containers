@@ -1,3 +1,0 @@
----
-docker_path: /usr/bin/docker
-microk8s_privileged_users: []
