@@ -1,17 +1,41 @@
-<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Ansible_logo.svg/195px-Ansible_logo.svg.png" alt="Ansible Logo" align="right" height="240" width="195"/>
+# Ansible collection: Containers
 
-# Ansible collection - _Containers_
+Ansible collection for container engines, published as `adnoctem.containers`.
 
-Ansible collection for _containers_.
+> [!WARNING]
+> The roles date from 2023 and have not been tested since. Do not use them on a server yet.
 
-## ⚡️ Quickstart
+## Roles
 
-__TBA__
+| Role     | What it does                                                                                  |
+| -------- | --------------------------------------------------------------------------------------------- |
+| `docker` | Installs Docker Engine from its official package sources and adds users to the `docker` group |
 
-## 🧩 Modules / Roles
+The repository still contains older roles that will be removed: `helm`, `microk8s`.
 
-__TBA__
+## Installation
 
-## ⚠️ Notes
+The collection is not on Ansible Galaxy yet. Install it from this repository:
 
-__TBA__
+```shell
+ansible-galaxy collection install git+ssh://git@github.com/adnoctem/ansible-collection-containers.git,main
+```
+
+## Usage
+
+```yaml
+- hosts: all
+  become: true
+  roles:
+    - role: adnoctem.containers.docker
+```
+
+The variables of a role and their default values are in its `defaults/main.yml`.
+
+## Contributing
+
+See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for the commit message format.
+
+## License
+
+[MIT](LICENSE)
