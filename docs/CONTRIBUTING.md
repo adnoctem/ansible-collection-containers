@@ -37,14 +37,15 @@ Run `make help` for every target. `make env` sets up the development environment
 linting and formatting hooks. Before committing, run `pre-commit run --all-files`, and run it again after a hook modifies files until two runs in a row are
 clean.
 
-| Task                                        | Command                                               |
-| ------------------------------------------- | ----------------------------------------------------- |
-| Install the test tools and the Git hook     | `make env`                                            |
-| Test every scenario with ansible-core 2.22  | `make test`                                           |
-| Test one scenario with ansible-core 2.21    | `make test SCENARIO=docker ANSIBLE_CORE=2.21`         |
-| Test every scenario on every tested release | `make test-all`                                       |
-| Build the collection archive into `dist/`   | `make build`                                          |
-| Check a release without changing anything   | `scripts/release-create.sh --version 0.2.0 --dry-run` |
+| Task                                         | Command                                               |
+| -------------------------------------------- | ----------------------------------------------------- |
+| Install the test tools and the Git hook      | `make env`                                            |
+| Test every scenario with ansible-core 2.22   | `make test`                                           |
+| Test one scenario with ansible-core 2.21     | `make test SCENARIO=docker ANSIBLE_CORE=2.21`         |
+| Test every scenario on every tested release  | `make test-all`                                       |
+| Build the collection archive into `dist/`    | `make build`                                          |
+| Run `tests/runner/`, on a GitHub runner only | `make test-runner`                                    |
+| Check a release without changing anything    | `scripts/release-create.sh --version 0.2.0 --dry-run` |
 
 A scenario starts its containers, `molecule-<scenario>-<system>`, and removes them with their volumes at the end, also when it fails. `make test`
 keeps everything Ansible and Molecule install in `.cache/`; `make teardown` deletes it with `.venv/`. The first run pulls the three test images,

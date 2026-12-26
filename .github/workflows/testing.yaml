@@ -77,6 +77,33 @@ jobs:
           ANSIBLE_CORE: ${{ matrix.ansible-core }}
         run: make test ANSIBLE_CORE="${ANSIBLE_CORE}"
 
+  # The playbooks in tests/runner/, which change the kernel or the packet
+  # filter and therefore cannot run in the Molecule containers, which share
+  # the kernel with the Docker host. They run on the runner itself, a
+  # virtual machine discarded after the job; the Makefile and every playbook
+  # refuse to run anywhere else. A repository without such playbooks passes
+  # at once.
+  runner:
+    name: Runner tests (Ubuntu 24.04)
+    runs-on: ubuntu-24.04
+    needs: [lint]
+    permissions:
+      contents: read # checks out the sources
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Run the playbooks in tests/runner/ on the runner
+        run: make test-runner
+
   # Hands the tested commit to Release.
   #
   # Dispatching the workflow rather than sending a repository_dispatch event,
@@ -90,10 +117,10 @@ jobs:
   dispatch:
     name: Dispatch a release
     runs-on: ubuntu-latest
-    needs: [lint, molecule]
+    needs: [lint, molecule, runner]
     # A skipped job is not a failure, so every job in `needs` is required to
     # have succeeded rather than merely not to have failed.
-    if: ${{ github.event_name == 'push' && needs.lint.result == 'success' && needs.molecule.result == 'success' }}
+    if: ${{ github.event_name == 'push' && needs.lint.result == 'success' && needs.molecule.result == 'success' && needs.runner.result == 'success' }}
     permissions:
       actions: write # dispatch release.yaml
     steps:

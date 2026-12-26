@@ -15,6 +15,7 @@ servers. It is MIT licensed. This file records what an agent otherwise gets wron
 | Test one role                     | `make test SCENARIO=<role>`                     |
 | Test on every tested ansible-core | `make test-all`                                 |
 | Build the collection archive      | `make build`                                    |
+| Runner tests (GitHub runner only) | `make test-runner`, in CI only                  |
 | Remove the environment            | `make teardown`                                 |
 | Full gate before a commit         | `pre-commit run --all-files`                    |
 
@@ -44,6 +45,7 @@ Run the full gate before every commit and run it again after a hook modifies fil
 - The test containers are privileged and share the kernel with the Docker host. A test must not change kernel settings, load modules or write
   packet filter rules outside its container; whatever needs that is tested elsewhere and recorded in `docs/TODO.md`.
 - A role scenario checks the result on the system, not only that the role ran, and runs the role a second time without changes.
+- Never run `make test-runner` or a playbook in `tests/runner/` outside a GitHub-hosted runner, and never fake the variables its guard reads.
 
 ## Security review rules
 

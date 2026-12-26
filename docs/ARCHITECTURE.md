@@ -98,8 +98,20 @@ must therefore not change kernel settings, load modules or write packet filter r
 creates its bridge, its packet filter rules and its forwarding setting in the container's own network namespace, which keeps them inside; the
 kernel may still load a module it asks for, such as a netfilter module, and a loaded module is shared with the whole Docker host.
 
-Containers do not test a reboot, real packet filtering on the host's interfaces, kernel parameters or a network outside the Docker host. The
+Containers do not test a reboot, real packet filtering on the host's interfaces, kernel parameters or a network outside the Docker host; the
+runner tests below cover the second and third. The
 `docker` role needs none of these to be proven: that the service is enabled is checked, that it starts after a reboot is not.
+
+### Runner tests
+
+What only a machine of its own can prove - kernel parameters, packet filter rules on the host's interfaces - is tested by the playbooks in
+`tests/runner/`, when a repository has any. `make test-runner` builds and installs the collection, applies each playbook to the machine it runs
+on, applies it a second time and fails if that run changes anything. The Testing workflow runs it in the `runner` job on a GitHub-hosted runner,
+a virtual machine that is discarded after the job.
+
+Both the target and `tests/runner/guard.yml`, which every playbook imports first, refuse to run anywhere else: the target unless
+`GITHUB_ACTIONS` is `true` and `RUNNER_ENVIRONMENT` is `github-hosted`, the guard also in a container, in WSL and on a machine that hosts
+virtual machines. A repository without such playbooks passes the job at once.
 
 ## Build and Distribution
 

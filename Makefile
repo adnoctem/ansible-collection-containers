@@ -60,6 +60,7 @@ lint           - Run the linting hooks from .pre-commit-config.yaml
 format         - Run the formatting hooks from .pre-commit-config.yaml
 test           - Run the Molecule scenarios on one ansible-core release
 test-all       - Run the Molecule scenarios on every tested ansible-core release
+test-runner    - Run tests/runner/ on a GitHub-hosted runner, and nowhere else
 build          - Build the collection archive into dist/
 tools-check    - Check that the required tools are installed
 clean          - Remove the build and distribution directories
@@ -216,6 +217,45 @@ test-all:
 else
 test-all:
 	for version in $(ANSIBLE_CORE_VERSIONS); do $(MAKE) test ANSIBLE_CORE="$$version" || exit 1; done
+endif
+
+define TEST_RUNNER_INFO
+# Run every playbook in tests/runner/ against the machine itself, twice, and
+# fail if the second run changes anything. They test what containers cannot,
+# such as kernel parameters and packet filter rules, and change the machine
+# they run on, so the target refuses to run anywhere but on a GitHub-hosted
+# runner, a virtual machine that is discarded after the job. Each playbook
+# checks that again before its first change.
+#
+# Arguments:
+#   ANSIBLE_CORE: the ansible-core release, one of $(ANSIBLE_CORE_VERSIONS)
+#   PRINT_HELP: 'y' or 'n'
+endef
+.PHONY: test-runner
+ifeq ($(PRINT_HELP), y)
+test-runner:
+	$(info $(TEST_RUNNER_INFO))
+else
+test-runner:
+	if [[ "$${GITHUB_ACTIONS:-}" != true || "$${RUNNER_ENVIRONMENT:-}" != github-hosted ]]; then \
+		echo -e "\e[31mtests/runner/ changes the machine it runs on and runs only on a GitHub-hosted runner.\e[0m" >&2; \
+		exit 1; \
+	fi
+	shopt -s nullglob; playbooks=($(ROOT_DIR)/tests/runner/[!_]*.yml); playbooks=("$${playbooks[@]/*\/guard.yml}"); \
+	if [[ -z "$${playbooks[*]}" ]]; then echo "No playbooks in tests/runner/."; exit 0; fi; \
+	$(MAKE) build; \
+	uv_run=($(uv) run --locked --no-default-groups --group test --group ansible-core-$(subst .,-,$(ANSIBLE_CORE))); \
+	"$${uv_run[@]}" ansible-galaxy collection install --force $(OUT_DIR)/*.tar.gz; \
+	for playbook in "$${playbooks[@]}"; do \
+		[[ -n "$$playbook" ]] || continue; \
+		echo -e "\e[36mApplying $${playbook##*/}..\e[0m"; \
+		"$${uv_run[@]}" ansible-playbook --inventory localhost, "$$playbook" || exit 1; \
+		echo -e "\e[36mApplying $${playbook##*/} a second time..\e[0m"; \
+		output=$$("$${uv_run[@]}" ansible-playbook --inventory localhost, "$$playbook") || { echo "$$output"; exit 1; }; \
+		echo "$$output"; \
+		grep -Eq 'localhost +: ok=[0-9]+ +changed=0 ' <<<"$$output" || { echo -e "\e[31m$${playbook##*/} changed the machine a second time.\e[0m" >&2; exit 1; }; \
+	done; \
+	echo -e "\e[32mThe playbooks in tests/runner/ passed and changed nothing the second time.\e[0m"
 endif
 
 define BUILD_INFO
