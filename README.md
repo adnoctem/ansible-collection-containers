@@ -1,4 +1,6 @@
 <p align="center">
+    <!-- ansible-collection-containers -->
+    <img src="https://raw.githubusercontent.com/ansible/logos/eabcf6c60b7fac6d3fbe1b3db7307fbd39142e6b/community-marks/Ansible-Community-Mark-Pool.svg" alt="Ansible Community Mark" width="256">
     <h1 align="center">ansible-collection-containers</h1>
 </p>
 
@@ -57,6 +59,9 @@ also use the linked contact details to reach out directly.
 
 - _Sources provided by:_ **[Ad Noctem Collective][org]** under the **[MIT License][license]**
 
+Ansible is a trademark of Red Hat, Inc. This project is not affiliated with or endorsed by Red Hat. The logo comes from
+[ansible/logos][ansible_logos], licensed under CC BY-SA 4.0.
+
 <!-- INTERNAL REFERENCES -->
 
 <!-- File references -->
@@ -82,3 +87,4 @@ also use the linked contact details to reach out directly.
 [renovate]: https://renovatebot.com/
 [precommit]: https://pre-commit.com/
 [molecule]: https://docs.ansible.com/projects/molecule/
+[ansible_logos]: https://github.com/ansible/logos

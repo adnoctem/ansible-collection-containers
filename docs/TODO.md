@@ -2,8 +2,6 @@
 
 ## ➕ Additions
 
-- [ ] A logo in `adnoctem/artwork` for the Ansible collections, and the README header that shows it.
-
 ## ✏️ Planned Changes
 
 - [ ] Remove the Release workflow's `bootstrap` input once `v0.1.0` exists, and narrow the Checkov `CKV_GHA_7` suppression in `.github/linters/.checkov.yaml`
