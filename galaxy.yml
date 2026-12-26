@@ -1,11 +1,11 @@
 ---
-namespace: fmjstudios
+namespace: adnoctem
 name: containers
 version: 0.0.1
 readme: README.md
 authors:
-  - Maximilian Gindorfer <info@fmj.dev>
-description: Ansible collection for containers
+  - Maximilian Gindorfer <info@mvprowess.com>
+description: Ansible collection for container engines
 license_file: "LICENSE"
 tags:
   - containers
@@ -16,10 +16,10 @@ tags:
   - traefik
   - docker-swarm
 dependencies: {}
-repository: http://example.com/repository
-documentation: http://docs.example.com
-homepage: https://delta4x4.com
-issues: http://example.com/issue/tracker
+repository: https://github.com/adnoctem/ansible-collection-containers
+documentation: https://github.com/adnoctem/ansible-collection-containers
+homepage: https://github.com/adnoctem
+issues: https://github.com/adnoctem/ansible-collection-containers/issues
 build_ignore:
   - .gitignore
   - LICENSE
