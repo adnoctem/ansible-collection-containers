@@ -1,0 +1,22 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+- name: Converge
+  hosts: molecule
+  gather_facts: true
+  # As on a real host, where the connecting user is not root.
+  become: true
+  tasks:
+    - name: Apply the docker role
+      ansible.builtin.include_role:
+        name: adnoctem.containers.docker
+      vars:
+        docker_users:
+          - molecule-operator
+        docker_daemon_options:
+          log-driver: local
+          live-restore: true
+          default-address-pools:
+            - base: 10.200.0.0/16
+              size: 24

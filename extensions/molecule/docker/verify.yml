@@ -1,0 +1,179 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+- name: Verify
+  hosts: molecule
+  gather_facts: true
+  tasks:
+    - name: Read the state of the services
+      ansible.builtin.service_facts:
+
+    - name: Check that Docker Engine and containerd run and start at boot
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['services']['docker.service']['state'] == 'running'
+          - ansible_facts['services']['docker.service']['status'] == 'enabled'
+          - ansible_facts['services']['containerd.service']['state'] == 'running'
+        quiet: true
+
+    - name: Read the installed packages
+      ansible.builtin.package_facts:
+
+    - name: Check that Docker's packages replaced the conflicting one
+      ansible.builtin.assert:
+        that:
+          - "'docker-ce' in ansible_facts['packages']"
+          - "'docker-compose-plugin' in ansible_facts['packages']"
+          - "'docker-doc' not in ansible_facts['packages']"
+        quiet: true
+
+    - name: Read the apt sources
+      ansible.builtin.find:
+        paths: /etc/apt/sources.list.d
+      register: __verify_apt_sources
+
+    - name: Read Docker's apt source
+      ansible.builtin.slurp:
+        src: /etc/apt/sources.list.d/docker.sources
+      register: __verify_docker_source
+
+    - name: Check that Docker's repository is the only Docker source, with the key inline
+      ansible.builtin.assert:
+        that:
+          - "__verify_files | select('search', 'docker') | list == ['/etc/apt/sources.list.d/docker.sources']"
+          - "('URIs: https://download.docker.com/linux/' ~ __verify_distribution) in __verify_source"
+          - "('Suites: ' ~ ansible_facts['distribution_release']) in __verify_source"
+          - "'Components: stable' in __verify_source"
+          - "'BEGIN PGP PUBLIC KEY BLOCK' in __verify_source"
+        quiet: true
+      vars:
+        __verify_files: "{{ __verify_apt_sources.files | map(attribute='path') | list }}"
+        __verify_distribution: "{{ ansible_facts['distribution'] | lower }}"
+        __verify_source: "{{ __verify_docker_source.content | b64decode }}"
+
+    - name: Read the daemon configuration
+      ansible.builtin.slurp:
+        src: /etc/docker/daemon.json
+      register: __verify_daemon_json
+
+    - name: Ask the running daemon for its configuration
+      ansible.builtin.command:
+        cmd: docker info --format '{{ "{{" }} json . {{ "}}" }}'
+      register: __verify_docker_info
+      changed_when: false
+
+    - name: Check that the daemon runs with the configuration the converge set
+      ansible.builtin.assert:
+        that:
+          - __verify_daemon == __verify_expected
+          - __verify_info['LoggingDriver'] == 'local'
+          - __verify_info['LiveRestoreEnabled']
+        quiet: true
+      vars:
+        __verify_daemon: "{{ __verify_daemon_json.content | b64decode | from_json }}"
+        __verify_info: "{{ __verify_docker_info.stdout | from_json }}"
+        __verify_expected:
+          log-driver: local
+          live-restore: true
+          default-address-pools:
+            - base: 10.200.0.0/16
+              size: 24
+
+    - name: Read the groups of the operator user
+      ansible.builtin.command:
+        cmd: id --name --groups molecule-operator
+      register: __verify_operator_groups
+      changed_when: false
+
+    - name: Check that the operator user is in the docker group
+      ansible.builtin.assert:
+        that:
+          - "'docker' in __verify_operator_groups.stdout.split()"
+        quiet: true
+
+    - name: Reach the daemon as the operator user, through the group's access to the socket
+      ansible.builtin.command:
+        cmd: docker version --format '{{ "{{" }} .Server.Version {{ "}}" }}'
+      become: true
+      become_user: molecule-operator
+      changed_when: false
+
+    # Proves that the engine can start a container - storage, runc and cgroups
+    # - without pulling anything: the image holds only the dynamically linked
+    # `true` and the libraries it loads, taken from the test system itself.
+    - name: Run a container from an image built on the host
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          files="$(ldd /usr/bin/true | grep -o '/[^ ]*' | sort -u) /usr/bin/true"
+          # shellcheck disable=SC2086
+          tar --create --dereference $files 2>/dev/null | docker import - molecule-verify:true >/dev/null
+          docker run --rm --network none molecule-verify:true /usr/bin/true
+          docker image rm molecule-verify:true >/dev/null
+          echo ok
+        executable: /bin/bash
+      register: __verify_container_run
+      changed_when: false
+      failed_when: __verify_container_run.stdout != 'ok'
+
+    # The role checks its input before it changes anything; a missing user is
+    # the one input it cannot check through its argument specification.
+    - name: Apply the role with a user that does not exist
+      block:
+        - name: Apply the role with a missing user in docker_users
+          ansible.builtin.include_role:
+            name: adnoctem.containers.docker
+          vars:
+            docker_users:
+              - molecule-missing-user
+
+        - name: Fail because the role accepted the missing user
+          ansible.builtin.fail:
+            msg: The role ran with a user in docker_users that does not exist.
+      rescue:
+        - name: Check that the role stopped and named the missing user
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task['name'] == 'Stop if a user to add to the docker group does not exist'
+              - ansible_failed_result['msg'] is search('molecule-missing-user')
+            quiet: true
+
+    - name: Apply the role with a daemon option that does not exist
+      block:
+        - name: Apply the role with an invalid daemon configuration
+          ansible.builtin.include_role:
+            name: adnoctem.containers.docker
+          vars:
+            docker_users:
+              - molecule-operator
+            docker_daemon_options:
+              molecule-no-such-option: true
+
+        - name: Fail because the role wrote an invalid daemon configuration
+          ansible.builtin.fail:
+            msg: The role accepted a daemon option dockerd does not know.
+      rescue:
+        - name: Read the daemon configuration after the failed run
+          ansible.builtin.slurp:
+            src: /etc/docker/daemon.json
+          register: __verify_daemon_json_after
+
+        - name: Check that the check stopped the change and the daemon kept running
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_task['name'] == 'Write the daemon configuration'
+              - __verify_daemon_json_after.content == __verify_daemon_json.content
+              - ansible_facts['services']['docker.service']['state'] == 'running'
+            quiet: true
+
+    - name: Read the state of Docker Engine after the failed runs
+      ansible.builtin.systemd_service:
+        name: docker.service
+      register: __verify_docker_after
+
+    - name: Check that Docker Engine still runs
+      ansible.builtin.assert:
+        that:
+          - __verify_docker_after.status['ActiveState'] == 'active'
+        quiet: true

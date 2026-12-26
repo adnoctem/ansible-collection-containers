@@ -1,0 +1,32 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+- name: Wait for the test systems to boot
+  ansible.builtin.import_playbook: ../resources/prepare.yml
+
+# A host the role takes over from an earlier install: a conflicting package
+# of the distribution, an apt source of the 2023 role whose key is gone, and
+# a user to add to the docker group.
+- name: Leave traces of an earlier install
+  hosts: molecule
+  gather_facts: true
+  tasks:
+    - name: Install a package that conflicts with Docker's
+      ansible.builtin.apt:
+        name: docker-doc
+        state: present
+
+    - name: Add an apt source like the 2023 role did
+      ansible.builtin.copy:
+        dest: /etc/apt/sources.list.d/download_docker_com_linux_{{ ansible_facts['distribution'] | lower }}.list
+        content: >
+          deb [signed-by=/etc/apt/keyrings/docker.gpg]
+          https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}
+          {{ ansible_facts['distribution_release'] }} stable
+        mode: "0644"
+
+    - name: Create a user for the docker group
+      ansible.builtin.user:
+        name: molecule-operator
+        shell: /bin/bash
