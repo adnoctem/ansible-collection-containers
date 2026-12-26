@@ -1,2 +1,27 @@
 ---
-docker_ce_users: []
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+# Every variable is described in meta/argument_specs.yml, which Ansible checks
+# before the role runs; `ansible-doc --type role adnoctem.containers.docker`
+# prints it.
+
+docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+docker_packages_state: present
+
+docker_remove_conflicting_packages: true
+
+docker_apt_repository_url: https://download.docker.com/linux
+docker_apt_repository_channel: stable
+docker_apt_signing_key: "{{ lookup('ansible.builtin.file', 'docker.asc') }}"
+
+docker_daemon_options:
+  log-driver: local
+  live-restore: true
+
+docker_users: []

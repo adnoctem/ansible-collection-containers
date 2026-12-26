@@ -1,0 +1,81 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+argument_specs:
+  main:
+    short_description: Install and configure Docker Engine from Docker's apt repository
+    description:
+      - Adds Docker's apt repository, installs Docker Engine and its plugins, writes /etc/docker/daemon.json and keeps
+        the service running and enabled at boot.
+      - Supports Debian 13 and Ubuntu 24.04 and 26.04 with systemd, and stops with a message on any other system.
+      - Removes the distribution's own Docker packages and the apt sources of earlier manual or 2023 role installs,
+        which would conflict with Docker's.
+    author:
+      - Ad Noctem Collective
+    options:
+      docker_packages:
+        type: list
+        elements: str
+        default:
+          - docker-ce
+          - docker-ce-cli
+          - containerd.io
+          - docker-buildx-plugin
+          - docker-compose-plugin
+        description:
+          - The packages installed from Docker's repository.
+          - Add C(docker-ce-rootless-extras) for rootless mode, which the role does not configure.
+      docker_packages_state:
+        type: str
+        choices: [present, latest]
+        default: present
+        description:
+          - V(present) installs the packages once and leaves upgrades to the system's package updates.
+          - V(latest) upgrades them on every run, which restarts the daemon when a new release arrives.
+      docker_remove_conflicting_packages:
+        type: bool
+        default: true
+        description:
+          - Remove the packages Docker's installation guide lists as conflicting, such as the distribution's
+            C(docker.io), C(containerd) and C(runc), before installing.
+          - The data in /var/lib/docker is kept.
+      docker_apt_repository_url:
+        type: str
+        default: https://download.docker.com/linux
+        description:
+          - The base URL of Docker's apt repository, without the distribution. Point it at a mirror that serves the same
+            layout to install from one.
+      docker_apt_repository_channel:
+        type: str
+        choices: [stable, test]
+        default: stable
+        description:
+          - The repository component. V(test) carries pre-releases.
+      docker_apt_signing_key:
+        type: str
+        default: The ASCII-armored key in the role's files/docker.asc
+        description:
+          - The ASCII-armored OpenPGP public key apt checks the repository against. It is written into the repository's
+            sources file, so no key is downloaded on the host.
+          - The shipped key is Docker's release key with the fingerprint 9DC8 5822 9FC7 DD38 854A E2D8 8D81 803C 0EBF
+            CD88.
+      docker_daemon_options:
+        type: dict
+        default:
+          log-driver: local
+          live-restore: true
+        description:
+          - The contents of /etc/docker/daemon.json, written as JSON. The role owns the file, so options set there by
+            hand are replaced.
+          - The file is checked with C(dockerd --validate) before it is written, and a change restarts the daemon.
+          - V(log-driver=local) rotates container logs, which the default C(json-file) driver does not.
+            V(live-restore=true) keeps containers running while the daemon restarts; it cannot be combined with Swarm
+            mode.
+      docker_users:
+        type: list
+        elements: str
+        default: []
+        description:
+          - Existing users to add to the C(docker) group. The role stops if one does not exist.
+          - Membership in the group is equivalent to root access on the host.

@@ -1,0 +1,33 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+- name: Stop unless the host runs a supported release with systemd
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['service_mgr'] == 'systemd'
+      - ansible_facts['distribution_release'] in __docker_supported_releases.get(ansible_facts['distribution'], [])
+    fail_msg: >-
+      The docker role supports Debian 13 (trixie) and Ubuntu 24.04 (noble) and 26.04 (resolute) with systemd. This
+      host runs {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}
+      ({{ ansible_facts['distribution_release'] }}) with {{ ansible_facts['service_mgr'] }}.
+    quiet: true
+
+- name: Check the users to add to the docker group
+  when: docker_users | length > 0
+  block:
+    # Through NSS, so users from a directory service count as well.
+    - name: Read the user database
+      ansible.builtin.getent:
+        database: passwd
+
+    - name: Stop if a user to add to the docker group does not exist
+      ansible.builtin.assert:
+        that:
+          - __docker_missing_users | length == 0
+        fail_msg: >-
+          docker_users names users that do not exist on this host: {{ __docker_missing_users | join(', ') }}. The
+          role adds existing users to the docker group and creates none.
+        quiet: true
+      vars:
+        __docker_missing_users: "{{ docker_users | difference(ansible_facts['getent_passwd'].keys()) }}"

@@ -1,0 +1,17 @@
+---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
+# The cache is updated only when the repository was just added or changed;
+# otherwise the update at the start of repository.yml is recent enough.
+- name: Install the Docker Engine packages
+  ansible.builtin.apt:
+    name: "{{ docker_packages }}"
+    state: "{{ docker_packages_state }}"
+    update_cache: "{{ __docker_repository is changed }}"
+
+- name: Start Docker Engine and enable it at boot
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: started
+    enabled: true
