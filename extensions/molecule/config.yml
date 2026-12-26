@@ -21,9 +21,10 @@ ansible:
     destroy: ../resources/destroy.yml
 
 # The collections in tests/requirements.yml are installed by Molecule's
-# prerun, so there is no dependency step. destroy runs first as well, so a run that was interrupted leaves nothing
-# behind for the next one. idempotence converges a second time and fails on
-# any task that reports a change.
+# prerun, so there is no dependency step. destroy runs first as well, so a
+# run that was interrupted leaves nothing behind for the next one.
+# idempotence converges a second time and fails on any task that reports a
+# change.
 scenario:
   test_sequence:
     - destroy

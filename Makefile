@@ -76,18 +76,21 @@ SCENARIO ?=
 # Custom functions
 # ---------------------------
 
+# The colors mean what libsh's do: green for success, yellow for a notice that
+# needs attention, red for a failure, cyan for status. Everything else, above
+# all instructions, is printed in the terminal's own color.
 define log
  @case ${2} in \
-	gray)    echo -e "\e[90m${1}\e[0m" ;; \
-	red)     echo -e "\e[91m${1}\e[0m" ;; \
-	green)   echo -e "\e[92m${1}\e[0m" ;; \
-	yellow)  echo -e "\e[93m${1}\e[0m" ;; \
-	*)       echo -e "\e[97m${1}\e[0m" ;; \
+	cyan)    echo -e "\e[36m${1}\e[0m" ;; \
+	red)     echo -e "\e[31m${1}\e[0m" ;; \
+	green)   echo -e "\e[32m${1}\e[0m" ;; \
+	yellow)  echo -e "\e[33m${1}\e[0m" ;; \
+	*)       echo -e "${1}" ;; \
  esac
 endef
 
 define log_info
- $(call log, $(1), "gray")
+ $(call log, $(1), "cyan")
 endef
 
 define log_success
@@ -98,7 +101,7 @@ define log_notice
  $(call log, $(1), "yellow")
 endef
 
-define log_attention
+define log_error
  $(call log, $(1), "red")
 endef
 
@@ -115,7 +118,7 @@ endef
 .PHONY: env
 ifeq ($(PRINT_HELP), y)
 env:
-	echo "$$ENV_INFO"
+	$(info $(ENV_INFO))
 else
 env: tools-check
 	$(uv) sync --locked
@@ -132,7 +135,7 @@ endef
 .PHONY: teardown
 ifeq ($(PRINT_HELP), y)
 teardown:
-	echo "$$TEARDOWN_INFO"
+	$(info $(TEARDOWN_INFO))
 else
 teardown:
 	$(pre_commit) uninstall
@@ -153,7 +156,7 @@ endef
 .PHONY: lint
 ifeq ($(PRINT_HELP), y)
 lint:
-	echo "$$LINT_INFO"
+	$(info $(LINT_INFO))
 else
 lint:
 	for hook in $(LINT_HOOKS); do $(pre_commit) run --all-files "$$hook" || exit 1; done
@@ -168,7 +171,7 @@ endef
 .PHONY: format
 ifeq ($(PRINT_HELP), y)
 format:
-	echo "$$FORMAT_INFO"
+	$(info $(FORMAT_INFO))
 else
 format:
 	for hook in $(FORMAT_HOOKS); do $(pre_commit) run --all-files "$$hook" || true; done
@@ -191,10 +194,10 @@ endef
 .PHONY: test
 ifeq ($(PRINT_HELP), y)
 test:
-	echo "$$TEST_INFO"
+	$(info $(TEST_INFO))
 else
 test:
-	$(call log_notice, "Testing with ansible-core $(ANSIBLE_CORE)..")
+	$(call log_info, "Testing with ansible-core $(ANSIBLE_CORE)..")
 	$(uv) run --locked --no-default-groups --group test --group ansible-core-$(subst .,-,$(ANSIBLE_CORE)) \
 		molecule test $(if $(SCENARIO),--scenario-name $(SCENARIO),--all)
 endif
@@ -209,7 +212,7 @@ endef
 .PHONY: test-all
 ifeq ($(PRINT_HELP), y)
 test-all:
-	echo "$$TEST_ALL_INFO"
+	$(info $(TEST_ALL_INFO))
 else
 test-all:
 	for version in $(ANSIBLE_CORE_VERSIONS); do $(MAKE) test ANSIBLE_CORE="$$version" || exit 1; done
@@ -225,7 +228,7 @@ endef
 .PHONY: build
 ifeq ($(PRINT_HELP), y)
 build:
-	echo "$$BUILD_INFO"
+	$(info $(BUILD_INFO))
 else
 build:
 	$(uv) run --locked ansible-galaxy collection build --force --output-path $(OUT_DIR)
@@ -237,7 +240,7 @@ endif
 
 .PHONY: help
 help:
-	$(call log_notice, $$USAGE)
+	$(info $(USAGE))
 
 .PHONY: tools-check
 tools-check:
@@ -245,5 +248,5 @@ tools-check:
 
 .PHONY: clean
 clean:
-	$(call log_notice, "Removing the build and distribution directories..")
+	$(call log_info, "Removing the build and distribution directories..")
 	rm -rf $(OUT_DIR) $(BUILD_DIR)
