@@ -94,13 +94,15 @@ container's cgroups out of the host's tree.
 ### What containers cannot test
 
 A privileged container shares the kernel with every other container on the same Docker host, including Docker Desktop's other workloads. A test
-must therefore not change kernel settings, load modules or write packet filter rules that reach beyond its container. The Docker Engine under test
-creates its bridge, its packet filter rules and its forwarding setting in the container's own network namespace, which keeps them inside; the
-kernel may still load a module it asks for, such as a netfilter module, and a loaded module is shared with the whole Docker host.
+must therefore not change kernel settings, load modules or write packet filter rules that reach beyond its container. Settings of the container's
+own network namespace, such as its packet filter rules and forwarding, stay inside it; the kernel may still load a module a test asks for, such as
+a netfilter module, and a loaded module is shared with the whole Docker host.
 
 Containers do not test a reboot, real packet filtering on the host's interfaces, kernel parameters or a network outside the Docker host; the
-runner tests below cover the second and third. The
-`docker` role needs none of these to be proven: that the service is enabled is checked, that it starts after a reboot is not.
+runner tests below cover the second and third.
+
+The Docker Engine under test creates its bridge, its packet filter rules and its forwarding setting in the container's network namespace. The
+`docker` role needs nothing else to be proven: that the service is enabled is checked, that it starts after a reboot is not.
 
 ### Runner tests
 
