@@ -54,6 +54,15 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+)\\s*\\n\\s*entry: bun x prettier@(?<currentValue>[0-9][^\\s]*)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The libsh release the Release workflow installs, with the commit its tag points at, from which the installer is fetched. Both are updated together, so the installer and the library it installs are the same release.",
+      "managerFilePatterns": ["/^\\.github/workflows/release\\.yaml$/"],
+      "matchStrings": ["LIBSH_VERSION: (?<currentValue>[0-9][^\\s]*)\\s+LIBSH_COMMIT: (?<currentDigest>[0-9a-f]{40})"],
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "adnoctem/libsh",
+      "extractVersionTemplate": "^v(?<version>.*)$"
     }
   ]
 }

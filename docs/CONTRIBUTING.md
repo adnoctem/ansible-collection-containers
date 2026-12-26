@@ -7,6 +7,18 @@ How to build, test and change `ansible-collection-containers`. Read the [Archite
 - [pre-commit][precommit] and [Bun][bun], for the hooks every commit runs.
 - [uv][uv], which installs the locked test tools and a Python between 3.13 and 3.14 if none is installed.
 - [Docker][docker], for the test systems. Docker Desktop with WSL 2 and Docker Engine on Linux both work.
+- [libsh][libsh] 0.8.0, for `scripts/release-create.sh`. Testing and building do not need it.
+
+The release script takes its option parsing, logging and prerequisite checks from libsh and finds it through `LIBSH_DIR`. It reports a missing or
+incompatible installation itself. Install the pinned release rather than `main`, because libsh is 0.x and its minor releases may break compatibility;
+the Release workflow installs the same version:
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/adnoctem/libsh/v0.8.0/bin/install | bash -s -- --version v0.8.0
+export PATH="${HOME}/.local/bin:${PATH}"
+export LIBSH_DIR="$(libman path)"
+scripts/release-create.sh --check-prerequisites
+```
 
 ## 🗂️ Repository Layout
 
@@ -25,13 +37,14 @@ Run `make help` for every target. `make env` sets up the development environment
 linting and formatting hooks. Before committing, run `pre-commit run --all-files`, and run it again after a hook modifies files until two runs in a row are
 clean.
 
-| Task                                        | Command                                       |
-| ------------------------------------------- | --------------------------------------------- |
-| Install the test tools and the Git hook     | `make env`                                    |
-| Test every scenario with ansible-core 2.22  | `make test`                                   |
-| Test one scenario with ansible-core 2.21    | `make test SCENARIO=docker ANSIBLE_CORE=2.21` |
-| Test every scenario on every tested release | `make test-all`                               |
-| Build the collection archive into `dist/`   | `make build`                                  |
+| Task                                        | Command                                               |
+| ------------------------------------------- | ----------------------------------------------------- |
+| Install the test tools and the Git hook     | `make env`                                            |
+| Test every scenario with ansible-core 2.22  | `make test`                                           |
+| Test one scenario with ansible-core 2.21    | `make test SCENARIO=docker ANSIBLE_CORE=2.21`         |
+| Test every scenario on every tested release | `make test-all`                                       |
+| Build the collection archive into `dist/`   | `make build`                                          |
+| Check a release without changing anything   | `scripts/release-create.sh --version 0.2.0 --dry-run` |
 
 A scenario starts its containers, `molecule-<scenario>-<system>`, and removes them with their volumes at the end, also when it fails. `make test`
 keeps everything Ansible and Molecule install in `.cache/`; `make teardown` deletes it with `.venv/`. The first run pulls the three test images,
@@ -131,4 +144,5 @@ Footers hold only `Fixes #<issue>` and `Closes #<issue>` references and `BREAKIN
 [bun]: https://bun.sh/
 [uv]: https://docs.astral.sh/uv/
 [docker]: https://docs.docker.com/engine/
+[libsh]: https://github.com/adnoctem/libsh
 [conventional_commits]: https://www.conventionalcommits.org/en/v1.0.0/

@@ -79,6 +79,28 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
 
+      # scripts/release-create.sh is a libsh consumer, so the library has to be
+      # on the machine before it runs. Installed rather than vendored, and
+      # pinned: libsh is 0.x and ships breaking changes in minor releases.
+      - name: Set up libsh
+        env:
+          # The release and the commit its tag points at; Renovate updates
+          # both together.
+          LIBSH_VERSION: 0.8.0
+          LIBSH_COMMIT: 122da82863f26ceeba21b0c328cb9b3a7152400d
+        run: |
+          # The installer is fetched from the release's commit rather than from
+          # a branch or a movable tag, so the script that runs is the reviewed
+          # one. It verifies the release it downloads against the release's
+          # checksums.
+          curl -fsSL "https://raw.githubusercontent.com/adnoctem/libsh/${LIBSH_COMMIT}/bin/install" |
+            bash -s -- --version "v${LIBSH_VERSION}"
+
+          # libman is on PATH only from the next step onwards, so this one
+          # calls it by path to ask where it put the library.
+          echo "${HOME}/.local/bin" >>"${GITHUB_PATH}"
+          echo "LIBSH_DIR=$("${HOME}/.local/bin/libman" path)" >>"${GITHUB_ENV}"
+
       # The first release cannot come from semantic-release: with no version
       # tag to compare against it proposes 1.0.0. This path publishes exactly
       # 0.1.0 and creates the tag every later release is measured from.

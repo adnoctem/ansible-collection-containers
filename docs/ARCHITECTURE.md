@@ -107,5 +107,12 @@ Containers do not test a reboot, real packet filtering on the host's interfaces,
 the tests, the development tools and the contributor documents.
 
 A release is a GitHub release with that archive attached, made by the Release workflow with semantic-release once
-`ANSIBLE_COLLECTION_CONTAINERS_RELEASE_ENABLED` is `true`. `scripts/release-create.sh` writes the version into `galaxy.yml` and builds the archive;
-semantic-release commits `galaxy.yml` and `CHANGELOG.md`. The collection is not published to Ansible Galaxy.
+`ANSIBLE_COLLECTION_CONTAINERS_RELEASE_ENABLED` is `true`. semantic-release works out the next version from the commits and hands it to
+`scripts/release-create.sh`, which refuses any version outside `0.x`, writes it into `galaxy.yml` and builds the archive; semantic-release then
+commits `galaxy.yml` and `CHANGELOG.md`. The script reads the collection's namespace and name from `galaxy.yml` and is the same in every
+`ansible-collection-*` repository. It is built on [libsh][libsh], which the Release workflow installs at a pinned version. The collection is not
+published to Ansible Galaxy.
+
+<!-- Third-party -->
+
+[libsh]: https://github.com/adnoctem/libsh
