@@ -3,9 +3,11 @@
 
 name: "Run Super-Linter"
 
+# Every push to every branch, not only to main and next: the repository is
+# public, so whatever is pushed is published and is linted at once.
 on:
   push:
-    branches: [main, next]
+    branches: ["**"]
   pull_request:
     branches: [main, next]
   workflow_dispatch: {}
