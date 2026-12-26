@@ -1,28 +1,45 @@
 ---
+# Copyright Ad Noctem Collective
+# SPDX-License-Identifier: MIT
+
 namespace: adnoctem
 name: containers
-version: 0.0.1
+# Set by scripts/release-create.sh when a release is prepared.
+version: 0.1.0
 readme: README.md
 authors:
-  - Maximilian Gindorfer <info@mvprowess.com>
-description: Ansible collection for container engines
-license_file: "LICENSE"
+  - Ad Noctem Collective
+  - MVProwess <info@mvprowess.com>
+description: Ansible roles that install and run container engines on Debian and Ubuntu servers
+license:
+  - MIT
 tags:
   - containers
   - docker
-  - docker-compose
-  - portainer
-  - traefik
-  - docker-swarm
+  - linux
 dependencies: {}
 repository: https://github.com/adnoctem/ansible-collection-containers
-documentation: https://github.com/adnoctem/ansible-collection-containers
-homepage: https://github.com/adnoctem
+documentation: https://github.com/adnoctem/ansible-collection-containers/blob/main/docs/USAGE.md
+homepage: https://github.com/adnoctem/ansible-collection-containers
 issues: https://github.com/adnoctem/ansible-collection-containers/issues
+# The archive holds the roles, the metadata and the documents a user reads;
+# everything that only develops or tests the collection stays out.
 build_ignore:
-  - .gitignore
-  - LICENSE
-  - Makefile
-  - AUTHORS
-  - .vscode
+  - .cache
   - .github
+  - .gitignore
+  - .pre-commit-config.yaml
+  - .releaserc
+  - .venv
+  - AGENTS.md
+  - Makefile
+  - dist
+  - docs/AGENTS.md
+  - docs/CONTRIBUTING.md
+  - docs/TODO.md
+  - extensions
+  - pyproject.toml
+  - scripts
+  - secrets
+  - tests
+  - uv.lock
