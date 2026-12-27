@@ -145,19 +145,28 @@ function keys_check::describe() {
 }
 
 #######################################
-# Verify an InRelease file with a keyring.
+# Verify an InRelease file with a keyring, as apt does: at least one
+# signature is good and none is bad, which means made with the key but not
+# matching the file. A vendor that rotates its key signs with
+# the old and the new one for a while, and gpgv fails on the signature whose
+# key it does not have, so its exit status is not the answer.
 # Arguments:
 #   1 - the binary keyring
 #   2 - the InRelease file
 # Outputs:
-#   The fingerprint of the (sub)key that made the signature, on stdout.
+#   The fingerprint of the (sub)key that made a good signature, on stdout.
+#   The key IDs of signatures no key in the keyring can check, on stderr.
 # Returns:
-#   0 if the signature is good, 1 otherwise.
+#   0 if a signature is good and none is bad, 1 otherwise.
 #######################################
 function keys_check::verify() {
   local status
-  status=$(gpgv --keyring "$1" --status-fd 1 -- "$2" 2>/dev/null) || return 1
-  awk '$2 == "VALIDSIG" { print $3; found = 1 } END { exit !found }' <<<"${status}"
+  status=$(gpgv --keyring "$1" --status-fd 1 -- "$2" 2>/dev/null) || true
+  awk '
+    $2 == "VALIDSIG" && !good { good = $3 }
+    $2 == "BADSIG" { bad = 1 }
+    $2 == "NO_PUBKEY" { print $3 > "/dev/stderr" }
+    END { if (good && !bad) print good; exit !(good && !bad) }' <<<"${status}"
 }
 
 #######################################
@@ -215,9 +224,13 @@ function keys_check::one() {
     return 1
   fi
 
-  if signer=$(keys_check::verify "${dir}/shipped/keyring.gpg" "${dir}/InRelease"); then
+  if signer=$(keys_check::verify "${dir}/shipped/keyring.gpg" "${dir}/InRelease" 2>"${dir}/unknown"); then
     lib::log::print_success "${file} verifies ${inrelease_url}."
     keys_check::report "- The shipped key verifies ${inrelease_url}, signed by \`${signer}\`."
+    if [[ -s ${dir}/unknown ]]; then
+      lib::log::print_info "${inrelease_url} is also signed by $(tr '\n' ' ' <"${dir}/unknown")which ${file} does not hold."
+      keys_check::report "- It is also signed by key $(tr '\n' ' ' <"${dir}/unknown")which the shipped file does not hold, as during a key rotation."
+    fi
 
     expires=$(keys_check::expiry "${dir}/shipped" "${signer}")
     if [[ -n ${expires} ]]; then
